@@ -118,6 +118,279 @@ if(scene && window.matchMedia('(prefers-reduced-motion: no-preference)').matches
   scene.addEventListener('pointerleave',reset);
   scene.addEventListener('pointercancel',reset);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
+
 })();
-</script></body>
+</script>
+
+<!-- CINEMATIC PORTFOLIO V2 -->
+<style>
+
+:root {
+  --cinema-ease: cubic-bezier(.22,1,.36,1);
+}
+
+/* Opening text transitions */
+
+@keyframes cinemaText {
+  from {
+    opacity: 0;
+    transform: translateY(45px);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.hero-copy .eyebrow {
+  animation: cinemaText 1s var(--cinema-ease) both;
+}
+
+.hero-copy h1 {
+  animation: cinemaText 1.4s var(--cinema-ease) .2s both;
+}
+
+.hero-desc {
+  animation: cinemaText 1.2s var(--cinema-ease) .5s both;
+}
+
+.hero-links {
+  animation: cinemaText 1.2s var(--cinema-ease) .7s both;
+}
+
+/* Circular portrait reveal */
+
+@keyframes cinemaPortrait {
+  from {
+    clip-path: circle(0% at 50% 50%);
+    transform: scale(1.08);
+    opacity: 0;
+  }
+  to {
+    clip-path: circle(100% at 50% 50%);
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.hero-visual .personal-avatar {
+  animation: cinemaPortrait 1.8s var(--cinema-ease) .15s both;
+}
+
+.hero-visual .personal-avatar .avatar-portrait {
+  animation: none !important;
+  transform: scale(1.035);
+  transition:
+    opacity .65s ease,
+    transform 1s var(--cinema-ease),
+    translate .4s ease;
+}
+
+.personal-avatar:hover .avatar-portrait,
+.personal-avatar.is-greeting .avatar-portrait {
+  transform: scale(1.10);
+}
+
+/* Scroll reveal */
+
+.cinema-reveal {
+  opacity: 0;
+  transform: translateY(55px);
+  transition:
+    opacity 1s var(--cinema-ease),
+    transform 1.2s var(--cinema-ease);
+}
+
+.cinema-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Interactive project cards */
+
+.project {
+  display: block;
+}
+
+.project-art {
+  overflow: hidden;
+  border-radius: 12px;
+  transition: transform .8s var(--cinema-ease);
+}
+
+.project-art strong {
+  transition: transform 1s var(--cinema-ease);
+}
+
+.project:hover .project-art {
+  transform: scale(.98);
+}
+
+.project:hover .project-art strong {
+  transform: scale(1.12);
+}
+
+.project-arrow {
+  transition: transform .5s var(--cinema-ease);
+}
+
+.project:hover .project-arrow {
+  transform: translate(5px,-5px);
+}
+
+.project-info h3 {
+  transition: color .4s ease;
+}
+
+.project:hover .project-info h3 {
+  color: var(--wine);
+}
+
+/* Cinematic page transition */
+
+#cinema-curtain {
+  position: fixed;
+  inset: 0;
+  background: #870038;
+  z-index: 100000;
+  transform: translateY(101%);
+  transition: transform .65s var(--cinema-ease);
+  pointer-events: none;
+}
+
+#cinema-curtain.active {
+  transform: translateY(0);
+}
+
+/* Touch device optimisation */
+
+@media(max-width:850px) {
+  .hero-visual .personal-avatar {
+    animation-duration: 1.4s;
+  }
+
+  .cinema-reveal {
+    transform: translateY(30px);
+  }
+
+  .cinema-reveal.is-visible {
+    transform: translateY(0);
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .cinema-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .hero-visual .personal-avatar {
+    clip-path: none !important;
+    opacity: 1 !important;
+  }
+
+  #cinema-curtain {
+    display: none;
+  }
+}
+
+</style>
+
+<div id="cinema-curtain" aria-hidden="true"></div>
+
+<script>
+(function(){
+
+  const reducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  );
+
+  if(reducedMotion.matches) return;
+
+  /* Reveal sections during scrolling */
+
+  if('IntersectionObserver' in window){
+
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if(entry.isIntersecting){
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      {threshold: 0.08}
+    );
+
+    document.querySelectorAll(
+      '.intro > *, .section-top, .project, ' +
+      '.expertise-grid article, .experience-heading, ' +
+      '.experience-entry, .about-number, ' +
+      '.about-copy, .contact > *'
+    ).forEach((element) => {
+      element.classList.add('cinema-reveal');
+      observer.observe(element);
+    });
+
+  }
+
+  /* iPad and mobile portrait greeting */
+
+  const portrait = document.querySelector('.personal-avatar');
+  let touchTimer;
+
+  if(portrait){
+    portrait.addEventListener('pointerup', event => {
+      if(event.pointerType !== 'touch') return;
+
+      portrait.classList.add('is-greeting');
+      clearTimeout(touchTimer);
+
+      touchTimer = setTimeout(() => {
+        portrait.classList.remove('is-greeting');
+      },1800);
+    });
+  }
+
+  /* Transition when opening a collection */
+
+  const curtain = document.getElementById('cinema-curtain');
+
+  document.querySelectorAll('.project').forEach(link => {
+
+    link.addEventListener('click', event => {
+
+      if(event.defaultPrevented ||
+         event.ctrlKey || event.metaKey ||
+         event.shiftKey || event.altKey ||
+         event.button !== 0) return;
+
+      event.preventDefault();
+
+      const destination = link.href;
+
+      curtain.classList.add('active');
+
+      setTimeout(() => {
+        window.location.href = destination;
+      },650);
+
+    });
+
+  });
+
+  /* Reset when returning to homepage */
+
+  window.addEventListener('pageshow', () => {
+    curtain.classList.remove('active');
+  });
+
+})();
+</script>
+
+</body>
 </html>
+
